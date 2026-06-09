@@ -1,0 +1,1026 @@
+/*
+ * base.css — 基础样式（布局容器、排版、颜色变量）
+ * 任务 1.1 交付：仅提供框架级基础样式；响应式细节由后续 styles/responsive.css 补充。
+ */
+
+/* ===== 颜色与排版变量 ===== */
+:root {
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-border: #e2e5ea;
+  --color-text: #1f2329;
+  --color-text-muted: #6b7280;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.10);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  --max-content-width: 1200px;
+}
+
+/* ===== 重置与基础 ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 var(--space-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+p {
+  margin: 0 0 var(--space-sm);
+}
+
+button {
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* ===== 布局容器 ===== */
+/* 固定为视口高度并裁剪溢出：使主视图（图谱画布）获得稳定的有界高度。
+   若用 min-height 而不封顶，Cytoscape 对上百节点布局后会把画布越撑越高（曾达 7000+px），
+   导致图谱被铺散到视口外、顶部看似空白。故 #app 固定 100vh、overflow:hidden，
+   由内部 flex 子项在该高度内分配空间。 */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--space-xl);
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-header__main {
+  min-width: 0;
+}
+
+.app-title {
+  font-size: 22px;
+}
+
+.app-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ===== 模式切换（#mode-switch：图谱模式 / Wiki 模式 tabs） ===== */
+.mode-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 0;
+  padding: 2px;
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.mode-switch__btn {
+  border: none;
+  background-color: transparent;
+  color: var(--color-text-muted);
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mode-switch__btn:hover {
+  color: var(--color-primary);
+  border-color: transparent;
+}
+
+.mode-switch__btn.is-active {
+  background-color: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 图谱工具栏在 Wiki 模式下隐藏 */
+.graph-toolbar[hidden] {
+  display: none;
+}
+
+/* ===== 图谱工具栏（#graph-toolbar，位于头部下方、主视图上方） ===== */
+.graph-toolbar {
+  flex: 0 0 auto;
+  width: 100%;
+  background-color: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 工具栏内部允许换行，窄屏紧凑排布、不产生横向溢出（需求 11.2/11.3） */
+.graph-toolbar__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
+}
+
+.graph-toolbar__inner:empty {
+  padding: 0;
+}
+
+/* ===== 主视图区：图谱画布 + 词条侧栏（桌面/中间横向并排） ===== */
+.view-root {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0; /* 允许内部 flex 子项在父高度内收缩，配合 graph-canvas 取得可用高度 */
+  margin: 0;
+  padding: 0;
+}
+
+/* hidden 属性优先生效：.view-root 设了 display:flex（作者样式），会盖过 UA 的
+   [hidden]{display:none}，导致 #graph-mode 在切到 Wiki 模式时 hidden=true 仍可见、
+   与 Wiki 模式上下叠加。故显式声明隐藏，确保模式切换时图谱模式真正退出布局。 */
+.view-root[hidden] {
+  display: none;
+}
+
+/* 图谱画布：占据主区域剩余空间，由父级 flex 高度封顶（不可用 min-height 撑高，否则
+   Cytoscape 布局会把画布越撑越高）。height:100% 取父级（view-root）已封顶的高度，
+   min-height:0 允许在父高度内收缩；overflow:hidden 裁剪图谱画布自身溢出。 */
+.graph-canvas {
+  flex: 1 1 auto;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+/* 可拖拽分隔条：位于图谱画布与词条侧栏之间，拖动调节左右宽度比例。
+   初始 hidden（index.html 已设），词条打开时由 splitter.js 显示。 */
+.view-splitter {
+  flex: 0 0 6px;
+  width: 6px;
+  cursor: col-resize;
+  background-color: var(--color-border);
+  position: relative;
+  z-index: 5;
+  transition: background-color 0.15s ease;
+}
+
+.view-splitter::before {
+  /* 加宽可点击热区（视觉仍为细线） */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  right: -4px;
+}
+
+.view-splitter:hover,
+.view-splitter.is-dragging {
+  background-color: var(--color-primary);
+}
+
+.view-splitter[hidden] {
+  display: none;
+}
+
+/* 词条侧栏：桌面端为右侧侧栏，宽度由 --wiki-width 变量驱动（分隔条拖动时更新）。
+   初始 hidden（index.html 已设）。打开时以 flex 子项呈现，自身纵向滚动、不撑高主视图。 */
+.wiki-panel {
+  flex: 0 0 var(--wiki-width, 360px);
+  width: var(--wiki-width, 360px);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border-left: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+/* hidden 属性优先生效：作者样式将 .wiki-panel 设为可见块级会覆盖 UA 的 [hidden]，
+   故显式声明隐藏，确保初始与 close() 后侧栏不占布局（需求 6 初始隐藏约定）。 */
+.wiki-panel[hidden] {
+  display: none;
+}
+
+/* 词条内容：长文本（代码路径、错误码、约束说明等）允许换行，避免横向溢出/遮挡。
+   权限矩阵等表格则保留自身宽度，由侧栏 overflow-x:auto 提供横向滚动。 */
+.wiki-panel,
+.wiki-panel p,
+.wiki-panel li,
+.wiki-panel span,
+.wiki-panel h2,
+.wiki-panel h3,
+.wiki-panel h4 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wiki-panel .wiki-coderefs__item {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* 权限矩阵表格：不强制换行，超宽时横向滚动（容器 overflow-x:auto 兜底） */
+.wiki-panel .wiki-permission__table {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+/* ===== 框架占位 ===== */
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  background-color: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.placeholder-text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* ===== 思维导图容器 ===== */
+.mindmap-container {
+  position: relative;
+  width: 100%;
+  max-width: var(--max-content-width);
+  margin: 0 auto var(--space-lg);
+  padding: 0 var(--space-xl);
+}
+
+.mindmap-toolbar {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.mindmap-canvas {
+  width: 100%;
+  min-height: 360px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+/* ===== 错误展示：页面级占位（error-placeholder） ===== */
+.error-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-md);
+  min-height: 200px;
+  padding: var(--space-lg);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.error-placeholder__message {
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.error-placeholder__retry {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* ===== 错误展示：区域级空状态（empty-state） ===== */
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  padding: var(--space-md);
+  background-color: var(--color-bg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.empty-state__text {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* ===== 轻量提示（Toast） ===== */
+.toast-root {
+  position: fixed;
+  top: var(--space-md);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  max-width: 80vw;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-text);
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+  font-size: 14px;
+}
+
+.toast--error {
+  background-color: var(--color-danger);
+}
+
+.toast--success {
+  background-color: var(--color-success);
+}
+
+/* ===== 四模块首页（home-view，需求 2） ===== */
+.home-view__title {
+  font-size: 18px;
+  margin-bottom: var(--space-lg);
+}
+
+/* 入口栅格：auto-fit + minmax 自适应列数，窄屏自动回落为单列，避免横向滚动条 */
+.home-view__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-lg);
+}
+
+/* 模块入口卡片：复用 button 基础样式并扩展为块级卡片 */
+.module-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  width: 100%;
+  min-height: 120px;
+  padding: var(--space-lg);
+  text-align: left;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.module-entry:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.module-entry__name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.module-entry__desc {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* 数据不可用入口：禁用态去除指针交互并降低视觉权重（需求 2.6） */
+.module-entry--unavailable {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.module-entry--unavailable:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.module-entry__badge--unavailable {
+  margin-top: var(--space-xs);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background-color: var(--color-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger);
+}
+
+/* ===== 图谱工具栏控件（搜索 / 项目展开收起 / 五类关系开关 / 缩放 / 图例） ===== */
+.graph-toolbar__search {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+.graph-toolbar__search-input {
+  min-width: 160px;
+  max-width: 240px;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: 14px;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.graph-toolbar__clusters,
+.graph-toolbar__zoom {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+}
+
+/* 五类关系开关：横向排布、窄屏换行 */
+.graph-toolbar__relations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.graph-toolbar__relations-legend {
+  padding: 0 var(--space-xs);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.graph-toolbar__relation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.graph-toolbar__relation-swatch,
+.graph-toolbar__legend-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+/* 项目筛选（Obsidian 颜色组式）：复选框 + 圆形颜色样块 + 项目名 */
+.graph-toolbar__projects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  margin: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.graph-toolbar__projects-legend {
+  padding: 0 var(--space-xs);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.graph-toolbar__project {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.graph-toolbar__project-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+/* 图例：横向罗列五类关系样式说明，窄屏换行 */
+.graph-toolbar__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.graph-toolbar__legend-title {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.graph-toolbar__legend-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graph-toolbar__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* ===== 图谱库降级列表（errorView.renderGraphFallback，需求 13） ===== */
+.graph-fallback {
+  width: 100%;
+  max-width: 100%;
+  padding: var(--space-lg);
+  overflow-y: auto;
+}
+
+.graph-fallback__message {
+  margin: 0 0 var(--space-md);
+  color: var(--color-warning);
+}
+
+/* 降级分组以自适应栅格排布，窄屏回落单列、无横向滚动条 */
+.graph-fallback__group {
+  margin-bottom: var(--space-lg);
+}
+
+.graph-fallback__group-title {
+  font-size: 15px;
+  margin-bottom: var(--space-sm);
+}
+
+.graph-fallback__node-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graph-fallback__node-entry {
+  width: 100%;
+  text-align: left;
+}
+
+/* ===== Wiki 模式（#wiki-mode：左侧三级目录树 + 右侧详情） ===== */
+.wiki-mode {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.wiki-mode[hidden] {
+  display: none;
+}
+
+/* 左侧目录树：固定宽度、纵向滚动 */
+.wiki-tree {
+  flex: 0 0 320px;
+  width: 320px;
+  max-width: 60%;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-md) var(--space-sm);
+  background-color: var(--color-surface);
+  border-right: 1px solid var(--color-border);
+}
+
+.wiki-tree__empty {
+  margin: var(--space-md);
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.wiki-tree__root,
+.wiki-tree__children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 第二/三级缩进 */
+.wiki-tree__children {
+  padding-left: var(--space-md);
+}
+
+/* 目录行：展开箭头 + 圆点 + 标签 */
+.wiki-tree__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 2px var(--space-xs);
+  border-radius: var(--radius-sm);
+}
+
+.wiki-tree__row--project {
+  margin-top: var(--space-xs);
+}
+
+/* 展开/收起小箭头按钮 */
+.wiki-tree__twist {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  line-height: 1;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  background-color: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+}
+
+.wiki-tree__twist:hover {
+  color: var(--color-primary);
+  border-color: transparent;
+}
+
+.wiki-tree__twist--leaf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-border);
+  cursor: default;
+}
+
+/* 项目圆点（与图谱配色一致） */
+.wiki-tree__project-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.wiki-tree__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.wiki-tree__label--project {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.wiki-tree__count {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+/* 功能/页面节点名：可点击按钮，左对齐、无边框 */
+.wiki-tree__label--node {
+  text-align: left;
+  background-color: transparent;
+  border: none;
+  padding: 2px var(--space-xs);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.wiki-tree__label--node:hover {
+  background-color: var(--color-bg);
+  color: var(--color-primary);
+  border-color: transparent;
+}
+
+.wiki-tree__label--node.is-selected {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* 思维导图子节点（第三级，仅展示） */
+.wiki-tree__label--mm {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* 右侧详情区：纵向滚动，复用 .wiki-panel 内部样式（nodeWikiView 渲染） */
+.wiki-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-lg) var(--space-xl);
+  background-color: var(--color-surface);
+}
+
+.wiki-detail__hint {
+  margin: var(--space-lg) 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* 详情区内长文本换行（与 .wiki-panel 一致，避免遮挡） */
+.wiki-detail,
+.wiki-detail p,
+.wiki-detail li,
+.wiki-detail span,
+.wiki-detail h2,
+.wiki-detail h3,
+.wiki-detail h4 {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.wiki-detail .wiki-coderefs__item {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.wiki-detail .wiki-permission__table {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+/* ===== 词条·业务流程图（wiki-flow） ===== */
+.wiki-flow__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* 每个步骤为一张卡片；卡片之间用伪元素竖向箭头连接 */
+.wiki-flow__step {
+  position: relative;
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  margin-bottom: 22px;
+}
+
+/* 步骤之间的连接箭头（最后一步不显示） */
+.wiki-flow__step:not(:last-child)::after {
+  content: "▼";
+  position: absolute;
+  left: 18px;
+  bottom: -19px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.wiki-flow__step--start {
+  border-left-color: var(--color-success);
+}
+
+.wiki-flow__step--decision {
+  border-left-color: var(--color-warning);
+}
+
+.wiki-flow__step--end {
+  border-left-color: var(--color-text-muted);
+}
+
+.wiki-flow__step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.wiki-flow__step-index {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.wiki-flow__step-kind {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--color-text-muted);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-xs);
+}
+
+.wiki-flow__step-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.wiki-flow__step-note {
+  margin: var(--space-xs) 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.wiki-flow__step-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.wiki-flow__next-target {
+  font-size: 12px;
+  color: var(--color-primary);
+  background-color: var(--color-bg);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-xs);
+}
+
+/* ===== 词条·错误码清单（wiki-errorcodes） ===== */
+.wiki-errorcodes__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.wiki-errorcodes__th {
+  text-align: left;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wiki-errorcodes__row td {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.wiki-errorcodes__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  color: var(--color-danger);
+  white-space: nowrap;
+}
+
+.wiki-errorcodes__http {
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+/* ===== 词条·第三方调用接口（wiki-external） ===== */
+.wiki-external__group {
+  margin-bottom: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.wiki-external__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.wiki-external__provider {
+  font-weight: 600;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-xs);
+  font-size: 13px;
+}
+
+.wiki-external__api {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--color-primary);
+}
+
+.wiki-external__scheme {
+  margin: 0 0 var(--space-xs);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.wiki-external__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background-color: var(--color-surface);
+}
+
+.wiki-external__th {
+  text-align: left;
+  padding: var(--space-xs) var(--space-sm);
+  background-color: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.wiki-external__row td {
+  padding: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.wiki-external__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  color: var(--color-warning);
+  white-space: nowrap;
+}

@@ -1,0 +1,2 @@
+# 核心层（core）：router.js / dataLoader.js / registry.js / schema.js / eventBus.js / responsive.js
+# 由后续任务（2.x、3.x、7.x）填充。

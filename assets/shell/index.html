@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{WIKI_TITLE}}</title>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/responsive.css" />
+</head>
+<body>
+  <!-- 根容器：知识图谱 + wiki 词条单页应用挂载点（SPA） -->
+  <div id="app">
+    <header class="app-header">
+      <div class="app-header__main">
+        <h1 class="app-title">{{WIKI_TITLE}}</h1>
+        <p class="app-subtitle">{{WIKI_SUBTITLE}}</p>
+      </div>
+      <!-- 模式切换：图谱模式 / Wiki 模式 -->
+      <div id="mode-switch" class="mode-switch" role="tablist" aria-label="展示模式切换">
+        <button type="button" class="mode-switch__btn is-active" data-mode="graph" role="tab" aria-selected="true">图谱模式</button>
+        <button type="button" class="mode-switch__btn" data-mode="wiki" role="tab" aria-selected="false">Wiki 模式</button>
+      </div>
+    </header>
+
+    <!-- 图谱工具栏容器：graphView 在此渲染搜索框 / 项目筛选 / 五类关系开关 / 缩放 / 重置 / 图例 -->
+    <div id="graph-toolbar" class="graph-toolbar"></div>
+
+    <!-- ===== 图谱模式 ===== -->
+    <main id="graph-mode" class="view-root" role="tabpanel">
+      <!-- 图谱画布容器：Graph_Renderer（Cytoscape）在此绘制节点与关系边；
+           图库不可用时由 errorView.renderGraphFallback 在此渲染降级列表 -->
+      <div id="graph-canvas" class="graph-canvas">
+        <!-- 框架占位：数据/图库加载完成前即可见，保证 file:// 直接打开有反馈 -->
+        <section class="placeholder">
+          <p class="placeholder-text">正在初始化全局知识图谱…</p>
+        </section>
+      </div>
+
+      <!-- 可拖拽分隔条：拖动以调节图谱画布与词条侧栏的左右宽度比例（仅词条打开时可见） -->
+      <div id="view-splitter" class="view-splitter" role="separator" aria-orientation="vertical" aria-label="拖动调节左右宽度" hidden></div>
+
+      <!-- 词条侧栏容器：点击节点后由 nodeWikiView 滑出展示该节点 wiki 词条；初始隐藏 -->
+      <aside id="wiki-panel" class="wiki-panel" hidden></aside>
+    </main>
+
+    <!-- ===== Wiki 模式：左侧三级目录树 + 右侧详情（初始隐藏，切到该模式时显示） ===== -->
+    <main id="wiki-mode" class="wiki-mode" role="tabpanel" hidden>
+      <nav id="wiki-tree" class="wiki-tree" aria-label="模块目录"></nav>
+      <section id="wiki-detail" class="wiki-detail"></section>
+    </main>
+
+    <!-- 全局轻量提示容器（Toast）：错误展示复用 -->
+    <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  </div>
+
+  <!--
+    运行时脚本（经典 <script src>，兼容 file:// 直接打开）。
+    全部运行时模块为 IIFE，挂载到全局命名空间 GigViz；数据文件不在此静态引入，
+    而是由 DataLoader 依据 manifest 在运行时动态注入 <script>（自注册）。
+
+    引入顺序遵循依赖关系：
+      vendor(图库) → manifest → 核心层 → 渲染层 → 视图层 → 启动器（app.js 最后）。
+
+    说明：graph.js / nodeWikiView.js / graphView.js 由后续任务（任务 6、7）创建。
+    此处已直接写入 <script src> 引用，使这些文件创建后即刻生效；在它们尚不存在时，
+    浏览器对缺失文件仅产生 404（不会阻断其余已加载脚本的执行），框架仍可加载。
+  -->
+
+  <!-- 0) vendor 图库：本地 Cytoscape.js UMD 构建（非 CDN）。
+          以静态 <script src> 在核心层之前引入，保证视图初始化前全局 cytoscape 就绪。 -->
+  <script src="vendor/cytoscape.min.js"></script>
+
+  <!-- 1) 数据清单：挂载 window.GIGVIZ_MANIFEST（{ nodes:[...], edges:[...] }），供 DataLoader.loadAll 使用 -->
+  <script src="data/manifest.js"></script>
+
+  <!-- 2) 核心层 src/core：事件总线 / 注册表 / 校验器 / 数据加载器 / 路由 / 响应式 -->
+  <script src="src/core/eventBus.js"></script>
+  <script src="src/core/registry.js"></script>
+  <script src="src/core/schema.js"></script>
+  <script src="src/core/dataLoader.js"></script>
+  <script src="src/core/router.js"></script>
+  <script src="src/core/responsive.js"></script>
+
+  <!-- 3) 渲染层 src/render：思维导图布局/视口纯函数 / 词条内小思维导图 / 图谱封装（graph.js 待任务 6 创建） -->
+  <script src="src/render/mindmapLayout.js"></script>
+  <script src="src/render/viewport.js"></script>
+  <script src="src/render/mindmap.js"></script>
+  <script src="src/render/graph.js"></script>
+
+  <!-- 4) 视图层 src/views：错误/降级展示 / 变更记录排序 / 词条侧栏（待任务 7 创建）/ 图谱视图（待任务 7 创建） -->
+  <script src="src/views/errorView.js"></script>
+  <script src="src/views/timelineSort.js"></script>
+  <script src="src/views/nodeWikiView.js"></script>
+  <script src="src/views/graphView.js"></script>
+  <script src="src/views/splitter.js"></script>
+  <!-- Wiki 模式视图：左侧三级目录树 + 右侧详情（详情复用 nodeWikiView，故在其后引入） -->
+  <script src="src/views/wikiView.js"></script>
+
+  <!-- 5) 启动器：组装核心层 / 渲染层 / 视图层并启动（最后引入，依赖以上全部模块） -->
+  <script src="src/app.js"></script>
+</body>
+</html>

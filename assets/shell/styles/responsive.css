@@ -1,0 +1,192 @@
+/*
+ * responsive.css — 响应式布局（需求 11.1 / 11.2 / 11.3 / 11.4）
+ *
+ * 目标：在三档视口下内容水平方向完整可见、不出现横向滚动条。
+ *   桌面端视口：width >= 1024  （data-layout="desktop"）
+ *   中间视口：  768 <= width < 1024（data-layout="medium"）
+ *   移动端视口：width < 768    （data-layout="mobile"）
+ *
+ * 与 base.css 协作：base.css 提供基础布局与变量，本文件仅在断点处覆盖间距、
+ * 内容宽度与排列方式。src/core/responsive.js 在 <html> 上同步切换 data-layout
+ * 属性以驱动 JS 侧布局逻辑；视觉适配主要由下方 @media 媒体查询完成。
+ */
+
+/* ===== 全局：杜绝横向滚动条（三档视口通用） ===== */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* 媒体内容与 SVG 思维导图不溢出视口宽度 */
+img,
+svg,
+canvas {
+  max-width: 100%;
+}
+
+/* 根容器与各区块以视口宽度为上限，配合 box-sizing: border-box（base.css）
+   使内边距计入宽度，避免 100% 宽 + padding 造成的水平溢出 */
+#app,
+.app-header,
+.view-root,
+.graph-toolbar,
+.graph-canvas,
+.wiki-panel,
+.wiki-mode,
+.wiki-tree,
+.wiki-detail,
+.mindmap-container {
+  max-width: 100%;
+}
+
+/* 思维导图画布内部允许自身平移，但容器裁剪溢出，防止横向滚动条 */
+.mindmap-canvas {
+  overflow: hidden;
+}
+
+/* ===== 桌面端视口：width >= 1024 ===== */
+/* 图谱画布 + 词条侧栏横向并排；侧栏宽度由 --wiki-width 变量驱动（分隔条可拖动调节），
+   主区域占满剩余宽度（需求 11.1）。 */
+@media (min-width: 1024px) {
+  .mindmap-container {
+    max-width: var(--max-content-width);
+  }
+
+  .wiki-panel {
+    flex-basis: var(--wiki-width, 360px);
+    width: var(--wiki-width, 360px);
+  }
+}
+
+/* ===== 中间视口：768 <= width < 1024 ===== */
+/* 沿用横向并排，词条侧栏默认更窄（变量未设时回退 300px），仍可由分隔条拖动调节（需求 11.3）。 */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .app-header {
+    padding: var(--space-md) var(--space-lg);
+  }
+
+  .graph-toolbar__inner {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .wiki-panel {
+    flex-basis: var(--wiki-width, 300px);
+    width: var(--wiki-width, 300px);
+    padding: var(--space-md);
+  }
+
+  .mindmap-container {
+    max-width: 100%;
+    padding: 0 var(--space-lg);
+  }
+
+  .app-title {
+    font-size: 20px;
+  }
+}
+
+/* ===== 移动端视口：width < 768 ===== */
+/* 图谱占满宽度；词条侧栏改为「底部抽屉 / 全屏覆盖」浮层，打开时覆盖在图谱之上，
+   占满视口宽度、不参与横向并排，避免窄屏横向溢出（需求 11.2、11.3）。 */
+@media (max-width: 767.98px) {
+  .app-header {
+    padding: var(--space-md);
+  }
+
+  .app-title {
+    font-size: 18px;
+  }
+
+  .app-subtitle {
+    font-size: 13px;
+  }
+
+  /* 主视图改为纵向：图谱占满宽度 */
+  .view-root {
+    flex-direction: column;
+  }
+
+  /* Wiki 模式窄屏：目录树在上、详情在下纵向堆叠，各自滚动 */
+  .wiki-mode {
+    flex-direction: column;
+  }
+
+  .wiki-tree {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    max-height: 40vh;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .wiki-detail {
+    flex: 1 1 auto;
+    padding: var(--space-md);
+  }
+
+  .graph-canvas {
+    width: 100%;
+    /* 移动端主视图为纵向 flex；画布占满剩余高度并由父级封顶（不用 min-height 撑高）。 */
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+  }
+
+  /* 工具栏窄屏紧凑、允许换行 */
+  .graph-toolbar__inner {
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  .graph-toolbar__search-input {
+    min-width: 120px;
+    flex: 1 1 auto;
+  }
+
+  /* 词条侧栏：底部抽屉浮层，占满视口宽度并定位到底部 70% 高度，自身纵向滚动 */
+  .wiki-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 900;
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    height: 70vh;
+    max-height: 70vh;
+    border-left: none;
+    border-top: 1px solid var(--color-border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.16);
+  }
+
+  .mindmap-container {
+    max-width: 100%;
+    padding: 0 var(--space-md);
+  }
+
+  /* 思维导图工具栏在窄屏下允许换行，避免横向溢出 */
+  .mindmap-toolbar {
+    flex-wrap: wrap;
+  }
+
+  /* 降级列表入口在窄屏下回落为单列，保证内容完整可见、无横向滚动条 */
+  .graph-fallback__node-list {
+    grid-template-columns: 1fr;
+  }
+
+  /* 四模块入口（如仍存在）在窄屏下回落为单列，保证内容完整可见、无横向滚动条 */
+  .home-view__grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
+
+  /* Toast 在窄屏下限制宽度，避免贴边溢出 */
+  .toast-root {
+    max-width: calc(100% - 2 * var(--space-md));
+  }
+}
